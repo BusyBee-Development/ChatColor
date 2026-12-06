@@ -138,6 +138,7 @@ public class ChatListener implements Listener {
     public void onLegacyChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
         String rawMessage = event.getMessage();
+        if (rawMessage == null) return;
         long seed = record(player.getUniqueId(), rawMessage);
 
         ChatDebugger debug = plugin.getChatDebugger();
@@ -209,6 +210,10 @@ public class ChatListener implements Listener {
      * seed, so every path colors that message identically.
      */
     public static long record(UUID uuid, String text) {
+        // Another plugin can leave the message null; keep the last real message instead.
+        if (uuid == null || text == null) {
+            return uuid != null ? getMessageSeed(uuid) : ThreadLocalRandom.current().nextLong();
+        }
         lastMessages.put(uuid, text);
         long now = System.currentTimeMillis();
         MessageSeed seed = messageSeeds.compute(uuid, (id, old) ->
